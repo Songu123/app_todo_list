@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart'; // Import thư viện UI cơ bản của Flutter
-import 'package:shared_preferences/shared_preferences.dart'; // Import thư viện lưu trữ dữ liệu cục bộ
+import 'package:provider/provider.dart'; // Import Provider cho state management
+import 'providers/todo_provider.dart'; // Import TodoProvider
+import 'screens/todo_screen_refactored.dart'; // Import màn hình refactored
+import 'package:shared_preferences/shared_preferences.dart';
+
 void main() {
   runApp(const MyApp()); // Chạy app, MyApp là root widget
 }
@@ -11,18 +15,35 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // build(): Hàm vẽ UI, gọi mỗi khi cần redraw
-    return MaterialApp(
-      // MaterialApp: Khung app theo style Google (Material Design)
-      title: 'Todo List App', // Tên app
-      theme: ThemeData(
-        // Theme: Màu sắc, font...
-        primarySwatch: Colors.blue,
+
+    // 💡 KINH NGHIỆM: Wrap MaterialApp với ChangeNotifierProvider
+    // Provider sẽ "provide" TodoProvider cho toàn bộ app
+    // Mọi widget con có thể access qua context.read() hoặc context.watch()
+    return ChangeNotifierProvider(
+      create: (context) => TodoProvider(), // Tạo instance TodoProvider
+      child: MaterialApp(
+        // MaterialApp: Khung app theo style Google (Material Design)
+        title: 'Todo List App - Provider', // Tên app
+        theme: ThemeData(
+          // Theme: Màu sắc, font...
+          primarySwatch: Colors.blue,
+          useMaterial3: true, // Material 3 design (mới nhất)
+        ),
+        home: const TodoScreenRefactored(), // Dùng màn hình refactored
+        debugShowCheckedModeBanner: false, // Tắt banner DEBUG
       ),
-      home:
-          const TodoScreen(), // home: Màn hình chính, TodoScreen là widget ta tạo
     );
   }
 }
+
+// ============================================================================
+// 📝 CODE CŨ DƯỚI ĐÂY - ĐỂ EM SO SÁNH CÁCH VIẾT setState vs Provider
+// ============================================================================
+// 💡 Nhận xét:
+// - Code cũ: Logic + UI lẫn lộn trong 1 file
+// - Code mới: Tách riêng Model, Provider, Screen, Widget
+// - Production: LUÔN tổ chức code như code mới!
+// ============================================================================
 
 class TodoScreen extends StatefulWidget {
   // Stateful: Màn hình Todo có state (danh sách task thay đổi)
@@ -54,7 +75,10 @@ class _TodoScreenState extends State<TodoScreen> {
 
   Future<void> _saveTasks() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('tasks', _tasks); //Lưu list dưới key 'tasks' (JSON tự động)
+    await prefs.setStringList(
+      'tasks',
+      _tasks,
+    ); //Lưu list dưới key 'tasks' (JSON tự động)
   }
 
   Future<void> _loadTasks() async {
